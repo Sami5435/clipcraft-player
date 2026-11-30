@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Clipcraft YouTube Player</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Segoe UI", sans-serif;
+        background: #080a09;
+        color: #f0eee7;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; }
+      body { display: grid; place-items: center; }
+      main { width: 100%; }
+      #player { width: 100%; aspect-ratio: 16 / 9; background: #080a09; }
+      #player iframe { width: 100%; height: 100%; }
+      #message {
+        margin: 0;
+        padding: 10px 12px;
+        color: #b7bbb4;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="player"></div>
+      <p id="message">Connecting to YouTube…</p>
+    </main>
+    <script>
+      (() => {
+        const channel = 'clipcraft-youtube-player';
+        const params = new URLSearchParams(location.search);
+        const videoId = params.get('videoId') || '';
+        const parentOrigin = params.get('parentOrigin') || '';
+        const session = params.get('session') || '';
+        const message = document.querySelector('#message');
+        const validVideoId = /^[A-Za-z0-9_-]{11}$/.test(videoId);
+        const validParent = /^chrome-extension:\/\/[a-p]{32}$/.test(parentOrigin);
+        let player = null;
+        let stateTimer = null;
+
+        function send(type, details = {}) {
+          if (!validParent || !session) return;
+          parent.postMessage({ channel, type, session, ...details }, '*');
+        }
+
+        function duration() {
+          const value = Number(player?.getDuration?.());
+          return Number.isFinite(value) && value > 0 ? value : 0;
+        }
+
+        function currentTime() {
+          const value = Number(player?.getCurrentTime?.());
+          return Number.isFinite(value) && value >= 0 ? value : 0;
+        }
+
+        function sendTime(type = 'time') {
+          send(type, { duration: duration(), currentTime: currentTime() });
+        }
+
+        function showError(text, code) {
+          message.textContent = text;
+          send('error', { code });
+        }
+
+        if (!validVideoId) {
+          showError('The video ID is invalid.', 2);
+          return;
+        }
+        if (!validParent) {
+          message.textContent = 'Open this player through the Clipcraft extension.';
+          return;
+        }
+
+        window.addEventListener('message', (event) => {
+          if (event.source !== parent || event.origin !== parentOrigin) return;
+          const data = event.data;
+          if (!data || data.channel !== channel || data.type !== 'command' || data.session !== session || !player) return;
+
+          switch (data.command) {
+            case 'play':
+              player.playVideo();
+              break;
+            case 'pause':
+              player.pauseVideo();
+              break;
+            case 'seek': {
+              const seconds = Number(data.value);
+              if (Number.isFinite(seconds) && seconds >= 0) player.seekTo(seconds, true);
+              break;
+            }
+            case 'getDuration':
+              sendTime('duration');
+              break;
+            case 'getCurrentTime':
+              sendTime('currentTime');
+              break;
+          }
+        });
+
+        window.onYouTubeIframeAPIReady = () => {
+          player = new YT.Player('player', {
+            videoId,
+            playerVars: {
+              autoplay: 1,
+              enablejsapi: 1,
+              origin: location.origin,
+              playsinline: 1,
+              widget_referrer: `${location.origin}${location.pathname}`
+            },
+            events: {
+              onReady(event) {
+                message.textContent = 'YouTube preview only. Clip export is unavailable for YouTube videos.';
+                event.target.getIframe().setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                event.target.getIframe().setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+                event.target.mute();
+                event.target.playVideo();
+                sendTime('ready');
+                stateTimer = window.setInterval(() => sendTime(), 500);
+              },
+              onStateChange(event) {
+                send('state', {
+                  state: event.data,
+                  duration: duration(),
+                  currentTime: currentTime()
+                });
+              },
+              onError(event) {
+                const text = event.data === 101 || event.data === 150
+                  ? 'The video owner has disabled embedding.'
+                  : event.data === 100
+                    ? 'This video was not found, was deleted, or is private.'
+                    : event.data === 153
+                      ? 'YouTube could not identify this HTTPS player page.'
+                      : `YouTube player error (${event.data}).`;
+                showError(text, event.data);
+                if (stateTimer) window.clearInterval(stateTimer);
+              }
+            }
+          });
+        };
+
+        const apiScript = document.createElement('script');
+        apiScript.src = 'https://www.youtube.com/iframe_api';
+        apiScript.onerror = () => showError('The YouTube IFrame API could not be loaded.', 'api');
+        document.head.append(apiScript);
+      })();
+    </script>
+  </body>
+</html>
