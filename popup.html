@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Clipper Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="icons/icon48.png" alt="Video Clipper Pro" class="logo">
+      <h1>Video Clipper Pro</h1>
+    </div>
+
+    <div class="input-section">
+      <label for="videoUrl">Video URL</label>
+      <div class="input-group">
+        <input type="url" id="videoUrl" placeholder="Paste YouTube, TikTok, Instagram, or any video link..." />
+        <button id="loadBtn" class="btn btn-primary">Load Video</button>
+      </div>
+    </div>
+
+    <div class="video-preview" id="videoPreview">
+      <div class="player-container" id="playerContainer">
+        <div class="player-info" id="playerInfo">
+          <div class="platform-badge" id="platformBadge">
+            <span class="badge-dot"></span>
+            <span id="platformText">Platform: YouTube</span>
+          </div>
+          <div class="player-title" id="playerTitle"></div>
+        </div>
+        <video id="videoPlayer" controls style="width:100%; border-radius:12px; border:1px solid #333;"></div>
+      </div>
+    </div>
+
+    <div class="clip-settings" id="clipSettings">
+      <h3>Clip Settings</h3>
+      <div class="settings">
+        <label>Number of Clips</label>
+        <select id="clipCount">
+          <option value="3">3 clips</option>
+          <option value="4" selected>4 clips</option>
+          <option value="5">5 clips</option>
+          <option value="6">6 clips</option>
+          <option value="7">7 clips</option>
+        </select>
+      </div>
+      <div class="setting">
+        <label>Duration per Clip</label>
+        <select id="clipDuration">
+          <option value="20" selected>20 seconds</option>
+          <option value="30">30 seconds</option>
+          <option value="60">1 minute</option>
+          <option value="120">2 minutes</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="downloadBtn" class="btn btn-secondary" disabled>Download Full Video</button>
+      <button id="generateBtn" class="btn btn-primary" disabled>Generate Clips</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
