@@ -49,7 +49,7 @@
 
         function send(type, details = {}) {
           if (!validParent || !session) return;
-          parent.postMessage({ channel, type, session, ...details }, '*');
+          parent.postMessage({ channel, type, session, ...details }, parentOrigin);
         }
 
         function duration() {
@@ -62,12 +62,13 @@
           return Number.isFinite(value) && value >= 0 ? value : 0;
         }
 
-        function sendTime(type = 'time') {
+        function sendTime(type = 'time', requestId) {
           send(type, {
             duration: duration(),
             currentTime: currentTime(),
             muted: Boolean(player?.isMuted?.()),
-            state: Number(player?.getPlayerState?.())
+            state: Number(player?.getPlayerState?.()),
+            requestId
           });
         }
 
@@ -112,7 +113,7 @@
               sendTime('duration');
               break;
             case 'getCurrentTime':
-              sendTime('currentTime');
+              sendTime('currentTime', data.requestId);
               break;
           }
         });
