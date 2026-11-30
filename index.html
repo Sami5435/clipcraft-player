@@ -63,7 +63,12 @@
         }
 
         function sendTime(type = 'time') {
-          send(type, { duration: duration(), currentTime: currentTime() });
+          send(type, {
+            duration: duration(),
+            currentTime: currentTime(),
+            muted: Boolean(player?.isMuted?.()),
+            state: Number(player?.getPlayerState?.())
+          });
         }
 
         function showError(text, code) {
@@ -92,6 +97,12 @@
             case 'pause':
               player.pauseVideo();
               break;
+            case 'mute':
+              player.mute();
+              break;
+            case 'unMute':
+              player.unMute();
+              break;
             case 'seek': {
               const seconds = Number(data.value);
               if (Number.isFinite(seconds) && seconds >= 0) player.seekTo(seconds, true);
@@ -111,9 +122,14 @@
             videoId,
             playerVars: {
               autoplay: 1,
+              controls: 0,
+              disablekb: 0,
               enablejsapi: 1,
+              fs: 1,
+              iv_load_policy: 3,
               origin: location.origin,
               playsinline: 1,
+              rel: 0,
               widget_referrer: `${location.origin}${location.pathname}`
             },
             events: {
@@ -130,7 +146,8 @@
                 send('state', {
                   state: event.data,
                   duration: duration(),
-                  currentTime: currentTime()
+                  currentTime: currentTime(),
+                  muted: Boolean(event.target.isMuted())
                 });
               },
               onError(event) {
